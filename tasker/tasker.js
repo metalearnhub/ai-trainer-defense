@@ -46,10 +46,10 @@ function planFound(m,T){T=T||30;return Math.min(T,T*m/Math.max(1,AHT-15))}
 function hasAvg(t){return!!(t&&t.avg>0&&bk(t)!=='eevee')}
 /* Dec 17 2026: two batches. Eevee first (Web Application Review), Testing Batch second. Slack overrides the site. */
 var BATCH={
- eevee:{id:'eevee',name:'Eevee',full:'Eevee · Web Application Review',rd:'Web Application Review',aht:60,hard:60,goal:5,cp:40,cpMin:3,lbl:'0:40',ticks:[0,20,40,60],bar:[40,55],cps:[20,40,60],unclaim:3,
-  gates:[{id:'e20',m:20,t:'0:20',l:'Release check · is the app workable?'},{id:'e35',m:35,t:'0:35',l:'5 min to the 0:40 checkpoint · 3 logged?'},{id:'e40',m:40,t:'0:40',l:'Checkpoint · under 3 → log the release and unclaim'},{id:'e50',m:50,t:'0:50',l:'10 min left · 5 findings, 3+ P0/P1?'},{id:'e55',m:55,t:'0:55',l:'Wrap up · Runtime Quality, evidence check'},{id:'e60',m:60,t:'1:00',l:'AHT · 3-4 valid with 3+ P0/P1 → LFS, else release'}],
-  stages:[{id:'hunt',a:0,b:40,n:'Hunt',d:'Find 5 findings, any Bug/FR mix, at least 3 rated P0 or P1 (also for an LFS). Use only fictional test data. Up to 3 real-app comparisons, each with a recording of both apps. At 0:40 with fewer than 3, log the release and unclaim.'},{id:'build',a:40,b:55,n:'Build',d:'3+ at 0:40: keep going to 5. Never inflate a priority to reach 3 P0/P1.'},{id:'wrap',a:55,b:60,n:'Wrap',d:'Runtime Quality, evidence check (no address bar, no @micro1.ai email), submit. 1:00: LFS only with 3-4 valid and 3+ P0/P1.'}]},
- testing:{id:'testing',name:'Testing Batch',full:'Testing Batch · Latest',rd:'Testing Batch',aht:270,hard:330,goal:30,cp:120,cpMin:10,lbl:'2:00',ticks:[0,45,120,270],bar:[45,120,255],cps:[30,120,270],unclaim:8,gates:null,stages:null}
+ eevee:{id:'eevee',name:'Eevee',full:'Eevee · Web Application Review',rd:'Web Application Review',aht:60,hard:60,goal:5,cp:40,cpMin:3,lbl:'0:40',ticks:[0,15,40,60],bar:[15,40,55],cps:[15,40,60],unclaim:3,
+  gates:[{id:'e15',m:15,t:'0:15',l:'Exploration ends · can you reach 5? If not, log and unclaim'},{id:'e35',m:35,t:'0:35',l:'5 min to the 0:40 checkpoint · 3 logged?'},{id:'e40',m:40,t:'0:40',l:'Checkpoint · under 3 → log the release and unclaim'},{id:'e50',m:50,t:'0:50',l:'10 min left · 5 findings, 3+ P0/P1?'},{id:'e55',m:55,t:'0:55',l:'Wrap up · Runtime Quality, evidence check'},{id:'e60',m:60,t:'1:00',l:'AHT · 3-4 valid with 3+ P0/P1 → LFS, else release'}],
+  stages:[{id:'explore',a:0,b:15,n:'Explore',d:'Up to 15 minutes to explore the environment and decide whether you can reach 5 findings. If not, log your activity in Review Desk, unclaim and move on. Fictional data only.'},{id:'hunt',a:15,b:40,n:'Hunt',d:'Find 5 findings, any Bug/FR mix, at least 3 rated P0 or P1 (also for an LFS). Use only fictional test data. Up to 3 real-app comparisons, each with a recording of both apps. At 0:40 with fewer than 3, log the release and unclaim.'},{id:'build',a:40,b:55,n:'Build',d:'3+ at 0:40: keep going to 5. Never inflate a priority to reach 3 P0/P1.'},{id:'wrap',a:55,b:60,n:'Wrap',d:'Runtime Quality, evidence check (no address bar, no @micro1.ai email), submit. 1:00: LFS only with 3-4 valid and 3+ P0/P1.'}]},
+ testing:{id:'testing',name:'Testing Batch',full:'Testing Batch · Latest',rd:'Testing Batch',aht:270,hard:330,goal:30,cp:120,cpMin:10,lbl:'2:00',ticks:[0,45,120,270],bar:[45,120,255],cps:[30,45,120,270],unclaim:8,gates:null,stages:null}
 };
 function bk(t){return t&&t.batch==='eevee'?'eevee':'testing'}
 function bc(t){return BATCH[bk(t)]}
@@ -136,13 +136,14 @@ function nextStepE(t){
   if(e>=60){var v=n>=3&&n<5&&hi>=3;return v?{tone:'warn',h:'1:00 · '+n+' valid with '+hi+' P0/P1 · submit with an LFS',p:'3-4 valid findings and at least 3 rated P0/P1 qualifies (1 P0 + 2 P1 passes; 2 P1 + 1 P2 fails). Record the limitation and workflows tested, log it in Review Desk, submit in Feather. Keep Hubstaff on.'}:{tone:'crit',h:'1:00 · cannot qualify for an LFS · release',p:'Under 3 valid, or fewer than 3 rated P0/P1: log the release and time in Review Desk, then unclaim in Feather. Never submit an LFS with fewer than 3 findings: it gets the account deactivated. Reporting an app problem alone does not release the task.'}}
   if(e>=40&&n<3)return{tone:'crit',h:'Under 3 at 0:40 · log the release and unclaim',p:'Fewer than 3 findings at the 0:40 checkpoint: log the release in Review Desk, then unclaim in Feather. 3-4 would mean continue.'};
   if(e>=40)return{tone:'ok',h:'0:40 checkpoint clear ('+n+' logged) · keep going',p:'Finish to 5 with at least 3 rated P0/P1 (have '+hi+'). 3-4 valid at 1:00 with 3+ P0/P1 can go as an LFS.'};
+  if(e<15)return{tone:'info',h:'Exploring · '+mmss((15-e)*60)+' left to decide',p:'Up to 15 minutes to explore and decide whether you can reach 5 findings with 3+ P0/P1. If not: log your activity in Review Desk, unclaim in Feather, move on. Capture drafts as you go.'};
   var pf=planFound(e,T);
   if(F>=pf-.5)return{tone:'ok',h:'On pace for 5 · '+hi+' of 3 P0/P1',p:'Found '+F+', logged '+n+'. Need 3 logged by 0:40 or release. Real-app comparisons: max 3, with evidence of both apps.'};
   return{tone:'warn',h:'Behind pace ('+F+' vs '+Math.round(pf)+') · 3 needed by 0:40',p:'Switch to an untested workflow. Before 0:40 you can release freely: log the release in Review Desk, then unclaim in Feather.'};
 }
 function gateMessageE(t,g){
   var c=counts(t),n=c.n,hi=hiC(t),tail=' ('+c.all+' found · '+n+' logged · '+hi+' P0/P1 · goal 5, 3+ P0/P1)';
-  if(g.id==='e20')return'Is this app workable? Broken or unusable: log the release and time in Review Desk, then unclaim in Feather. Reporting the problem alone does not release it.'+tail;
+  if(g.id==='e15')return'Exploration window over (up to 15 min, Lino Dec 17). Can you reach 5 findings with 3+ P0/P1 here? If not, log your activity in Review Desk, unclaim, and move to the next task. Reporting an app problem alone does not release it.'+tail;
   if(g.id==='e35')return(n>=3?'3+ logged: the 0:40 checkpoint is clear. Finish 5 with 3+ P0/P1.':'5 minutes to 0:40 and under 3 logged. Under 3 at 0:40 means log the release and unclaim.')+tail;
   if(g.id==='e40')return(n>=3?'Checkpoint clear. Continue to 5 findings, 3+ P0/P1.':'Under 3 at 0:40: log the release in Review Desk, then unclaim in Feather.')+tail;
   if(g.id==='e50')return(n>=5&&hi>=3?'5 findings with 3+ P0/P1. Runtime Quality and submit.':'10 minutes left. Reach 5 with 3+ P0/P1, never inflate a priority.')+tail;
@@ -151,6 +152,7 @@ function gateMessageE(t,g){
   return nextStep(t).p}
 var GATES_T=[
   {id:'g30',m:30,t:'0:30',l:'Release check · can it reach the target?'},
+  {id:'g45x',m:45,t:'0:45',l:'Exploration window ends · can it reach the target? If not, log and unclaim'},
   {id:'g110',m:110,t:'1:50',l:'10 min to the 2:00 checkpoint · 10 logged?'},
   {id:'g120',m:120,t:'2:00',l:'Checkpoint · under 10 logged → log the release and release'},
   {id:'g240',m:240,t:'4:00',l:'30 min left · target reached? check the mix'},
@@ -166,6 +168,7 @@ var STAGES_NOTRI=null;function stagesNow(){if(CURB==='eevee')return BATCH.eevee.
 
 function gateMessage(t,g){useB(t);if(bk(t)==='eevee')return gateMessageE(t,g);
   var c=counts(t),n=c.n,T=tgt(t),tail=' ('+c.all+' found · '+c.n+' logged · '+c.b+' Bugs · '+c.fr+' FRs · target '+T+')',R=c.n>=T||c.n>=30;
+  if(g.id==='g45x')return'Exploration window over (up to 45 min, Lino Dec 17). Can this app reach its target ('+T+')? If not, log your activity in Review Desk, unclaim, and move on.'+tail;
   if(g.id==='g30')return'0:30 is the ideal time to decide. Can this app reach its target ('+T+')? If clearly not (broken, unstable, too few workflows), log an early release in Review Desk, then unclaim in Feather. No rating or tags.'+tail;
   if(g.id==='g110')return(n>=10?'You have 10+, so the 2:00 checkpoint is clear. Keep building toward '+T+'.':'10 minutes to 2:00 and under 10 found. Below the target with under 10 at 2:00, you release. Push on the main workflows now, or release early.')+tail;
   if(g.id==='g120')return(R?'Target reached. Log it in Review Desk and submit in Feather, or push toward 30.':n<10?'Under 10 at 2:00: click Log the release in Review Desk, then release in Feather.':'Checkpoint clear (10+). Keep building toward '+T+' (goal 30) until 4:30.')+tail;
@@ -203,8 +206,9 @@ function askPermission(){
     else toast('Notifications blocked','Allow notifications for this site in Chrome\'s address bar (the icon left of the URL), then try again.','warn')})
 }
 function gateSound(t,g){useB(t);var c=counts(t),T=tgt(t),n=c.n,R=n>=T||n>=G(t);
-  if(bk(t)==='eevee'){var ok5=n>=5&&hiC(t)>=3;if(g.id==='e20')return'warn';if(g.id==='e35'||g.id==='e40')return n>=3?'go':'under';if(g.id==='e50'||g.id==='e55')return ok5?'go':'warn';return ok5?'go':n>=3&&hiC(t)>=3?'lfs':'under'}
+  if(bk(t)==='eevee'){var ok5=n>=5&&hiC(t)>=3;if(g.id==='e15')return n>=1?'go':'warn';if(g.id==='e35'||g.id==='e40')return n>=3?'go':'under';if(g.id==='e50'||g.id==='e55')return ok5?'go':'warn';return ok5?'go':n>=3&&hiC(t)>=3?'lfs':'under'}
   if(g.id==='g30'){var m=Math.max(1,elapsed(t)/60);return n/m*270>=T?'go':'under'}
+  if(g.id==='g45x')return n>=Math.min(5,T)?'go':'under';
   if(g.id==='g110'||g.id==='g120')return R||n>=10?'go':'under';
   if(g.id==='g240'||g.id==='g265')return R?'go':'warn';
   if(g.id==='g270')return R?'go':'warn';
@@ -638,6 +642,7 @@ function guideHtml(){
   gSec('batches','Eevee vs Testing Batch (Dec 17 2026)',gTable(['','Eevee · Web Application Review','Testing Batch · Latest'],[
     ['Order','<b>First</b>. Title has <code>-eevee</code>','<b>Second</b>: only when no eligible Eevee task is available, or after finishing one. Tagged “Latest”'],
     ['Review Desk batch','Web Application Review (under the Feather link field)','Testing Batch'],
+    ['Initial exploration','<b>Up to 15 minutes</b>: decide if you can reach 5. If not, log in Review Desk, unclaim, move on (Lino, Dec 17)','<b>Up to 45 minutes</b> to decide if it can reach the target'],
     ['Findings','<b>5</b>, any Bug/FR mix. At least <b>3 must be P0 or P1</b>, LFS too','<b>30</b> or the Review Desk app average (average 22 → 24 qualifies). <b>5 Bugs + 5 FRs</b>, LFS too'],
     ['AHT','<b>1 hour</b>, one sitting','<b>4:30</b>; may extend to <b>5:30</b> while you can still add valid findings'],
     ['Checkpoint','<b>0:40</b>: under 3 → log the release and unclaim; 3-4 → continue','<b>2:00</b>: under 10 → log the release, then unclaim; 10+ → continue'],
@@ -925,7 +930,7 @@ document.addEventListener('keydown',function(ev){if(ev.key==='Escape'){var m=$('
 
 /* ---------- focus view: one glanceable HUD (default); details on demand ---------- */
 function focusOn(){return!IDX.settings.full}
-var CP_NAME={20:'Release check',40:'Checkpoint (0:40)',60:'1:00 AHT',30:'Release check',45:'Triage window closes',120:'Release window closes (2:00)',270:'4:30 AHT'};
+var CP_NAME={15:'Exploration decision (0:15)',20:'Release check',40:'Checkpoint (0:40)',60:'1:00 AHT',30:'Release check',45:'Exploration ends (0:45)',120:'Release window closes (2:00)',270:'4:30 AHT'};
 function heatOf(t){useB(t);var e=elapsed(t)/60,cps=bc(t).cps,nx=null;for(var i=0;i<cps.length;i++)if(cps[i]>e){nx=cps[i];break}
   if(nx==null)return{cls:'over',nx:null,left:e-cps[cps.length-1]};var left=nx-e;return{cls:left<=10?'hot':left<=30?'warm':'cold',nx:nx,left:left}}
 function hudInner(t){useB(t);var e=elapsed(t),m=e/60,c=counts(t),h=heatOf(t),T=tgt(t),pf=planFound(m,T),F=c.all,ok=F>=pf-1,cps=bc(t).cps.slice(0,2);
