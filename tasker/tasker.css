@@ -400,3 +400,13 @@ textarea.addta{resize:none;overflow:hidden;min-height:40px;line-height:1.45;padd
   .side.open~*,.app:has(.side.open) .mobfab{display:none}
   .wrap{padding-bottom:84px}
 }
+
+/* batches (Dec 17 2026) */
+.batchpick{border:1px solid var(--line,#ddd);border-radius:12px;padding:10px;margin:0;display:flex;flex-direction:column;gap:8px}
+.bopt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line,#ddd);border-radius:10px;cursor:pointer;font-weight:500}
+.bopt:has(input:checked){border-color:var(--accent,#2f6bff);background:rgba(47,107,255,.08)}
+.bopt small{display:block;font-weight:400;color:var(--muted);margin-top:2px}
+.bopt input{margin-top:4px}
+.pill.batch{font-weight:700}
+.pill.b-eevee{background:rgba(255,160,0,.18);color:#b36b00}
+.pill.b-testing{background:rgba(47,107,255,.14);color:#2f6bff}
