@@ -1359,82 +1359,141 @@ document.addEventListener('keydown',function(ev){var el=ev.target;if(el.id!=='ad
 window.addEventListener('resize',function(){$$('.f textarea,.sr textarea').forEach(grow);var a=$('#addIn');if(a)grow(a)});
 
 
-/* ===== Tasker v2 "Pilot": same data + rules as v1, new interface. Built into pilot.js by build.py ===== */
-document.body.classList.add('pilot');
-VIEW.pf=VIEW.pf||'all';
-function pFire(a,attrs){var b=document.createElement('button');b.type='button';b.dataset.a=a;Object.keys(attrs||{}).forEach(function(k){b.dataset[k]=attrs[k]});b.style.display='none';root.appendChild(b);b.click();if(b.parentNode)b.remove()}
-function pStage(t,m){var st=stagesNow(),s=null;st.forEach(function(x){if(m>=x.a&&m<(x.b==null?1e9:x.b))s=x});return s||st[st.length-1]}
-function pCps(t){var k=bk(t),C=bc(t);return(C.cps||[]).filter(function(m){return!(k==='testing'&&m===30)}).concat(k==='testing'?[C.hard||330]:[]).filter(function(v,i,a){return a.indexOf(v)===i})}
-function pRing(t){var C=bc(t),hard=(C.hard||C.aht)*60,e=elapsed(t),r=26,L=2*Math.PI*r,fr=Math.min(1,e/hard),ticks=pCps(t).map(function(m){var an=(m*60/hard)*2*Math.PI-Math.PI/2;return'<line x1="'+(32+Math.cos(an)*21).toFixed(1)+'" y1="'+(32+Math.sin(an)*21).toFixed(1)+'" x2="'+(32+Math.cos(an)*31).toFixed(1)+'" y2="'+(32+Math.sin(an)*31).toFixed(1)+'"/>'}).join('');
-  return'<svg class="pring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="'+r+'" class="rt"/><circle cx="32" cy="32" r="'+r+'" class="rf" stroke-dasharray="'+L.toFixed(1)+'" stroke-dashoffset="'+(L*(1-fr)).toFixed(1)+'" transform="rotate(-90 32 32)"/><g class="rk">'+ticks+'</g></svg>'}
-function pNext(t){var e=elapsed(t),m=e/60,k=bk(t),nx=null;pCps(t).forEach(function(c){if(nx==null&&c>m)nx=c});if(nx==null)return null;var need=(CPNEED[k]||{})[nx]||(nx===(bc(t).hard)?'hard stop':'checkpoint');return{m:nx,need:need,left:nx*60-e}}
-function phudHtml(t){useB(t);var c=counts(t),E=bk(t)==='eevee',sn=nextStep(t),e=elapsed(t),live=t.status==='active',nx=live?pNext(t):null,st=pStage(t,e/60),tone=sn.tone==='crit'?'crit':sn.tone==='warn'?'warn':'ok';
-  var stat=E?'<b>'+c.n+'</b>/5 logged · <b>'+hiC(t)+'</b>/3 P0·P1':'<b>'+c.n+'</b>/'+tgt(t)+' logged · '+c.b+'B '+c.fr+'F';
-  return'<div class="ph1">'+pRing(t)+'<div class="phc"><div class="pclock mono">'+hms(e)+'<small>'+(live?(running(t)?' · '+esc(st.n||''):' · paused'):' · '+esc(OUT[t.status][0]))+'</small></div><div class="pstat">'+stat+'</div></div>'+
-  (live?'<button type="button" class="pbtn" data-a="run" aria-label="'+(running(t)?'Pause':'Start')+'">'+(running(t)?'❚❚':'▶')+'</button>':'')+'</div>'+
-  '<div class="ph2 t-'+tone+'">'+(tone!=='ok'||!nx?'<span class="pmsg">'+esc(sn.h)+'</span>':'<span class="pmsg">Next <b class="mono">'+hm(nx.m*60)+'</b> · '+esc(nx.need)+'</span><span class="pin mono">in '+mmss(nx.left)+'</span>')+'</div>'}
-function pCard(t,f){if(VIEW.pick===f.id)return sRow(t,f);var st=f.status,E=bk(t)==='eevee',p=fPrio(f),lab=st==='done'?'Logged':st==='progress'?'Filing':'Draft';
-  return'<div class="pc s-'+st+(f.fix==='todo'?' fixme':'')+'" data-fid="'+f.id+'"><button type="button" class="pst" data-a="sdone" data-id="'+f.id+'" title="Tap to move on (or swipe right)">'+(st==='done'?'✓ ':'')+lab+'</button>'+
-  '<div class="pct"><textarea data-in="ftext" data-id="'+f.id+'" rows="1" aria-label="Finding">'+esc(f.text||'')+'</textarea><div class="pcm"><span class="ptype '+f.type+'">'+(f.type==='bug'?'Bug':f.type==='fr'?'FR':'?')+'</span>'+(E?'<span class="pprio'+(p?' p'+p:'')+'">'+(p||'P?')+'</span>':'')+(f.real?'<span class="pflag'+(f.real==='done'?' ok':'')+'">real'+(f.real==='done'?' ✓':' · evidence?')+'</span>':'')+(f.rub&&f.rub.raw?'<span class="pflag ok">rubric ✓</span>':'')+(f.fix==='todo'?'<span class="pflag">fix</span>':f.fix==='done'?'<span class="pflag ok">fixed</span>':'')+(st==='draft'&&dupOf(t,f)?'<span class="pflag">dup?</span>':'')+'<span class="psp"></span><span class="ptime mono">'+hm(f.at||0)+'</span><button type="button" class="pmore" data-p="menu" data-id="'+f.id+'" aria-label="More for this finding">⋯</button></div></div></div>'}
-function pStream(t){var fl=(t.findings||[]).filter(function(f){return VIEW.pf==='all'||(VIEW.pf==='done'?f.status==='done':f.status!=='done')}),items=fl.map(function(f){return{s:f.at||0,h:pCard(t,f)}}),e=elapsed(t),k=bk(t);
-  if(VIEW.pf==='all'&&t.status==='active')pCps(t).forEach(function(m){if(m*60<=e)items.push({s:m*60-.01,h:'<div class="pmark"><span class="mono">'+hm(m*60)+'</span> '+esc((CPNEED[k]||{})[m]||'checkpoint')+'</div>'})});
-  items.sort(function(a,b){return a.s-b.s});
-  var c=counts(t),all=(t.findings||[]).length,todo=(t.findings||[]).filter(function(f){return f.status!=='done'}).length;
-  var tabs='<div class="pfil" role="tablist">'+[['all','All',all],['todo','To do',todo],['done','Logged',c.n]].map(function(x){return'<button type="button" role="tab" data-p="pf" data-v="'+x[0]+'" aria-selected="'+(VIEW.pf===x[0])+'">'+x[1]+' <b>'+x[2]+'</b></button>'}).join('')+'</div>';
-  return tabs+'<div class="pstream" id="pstream">'+(items.length?items.map(function(i){return i.h}).join(''):'<div class="pempty">'+(t.status==='active'?'Type what you found below and press Enter.<br><small>Start with <b>fr:</b> or <b>b:</b> to set the type, end with <b>p1</b> to set priority. Swipe a card right to move it on.</small>':'No findings here.')+'</div>')+'</div>'}
-function pComposer(t){var live=t.status==='active'||t.status==='rework';if(!live)return'<div class="pdock"><div class="pdone">'+esc(OUT[t.status][0])+'</div>'+(t.status==='mfr'?'':'<button type="button" class="pbtn2" data-a="end" data-s="rework">Returned for fixes</button><button type="button" class="pbtn2" data-a="end" data-s="active">Reopen</button>')+'</div>';
-  return'<form class="pdock pcomp" id="addForm"><button type="button" class="ptog '+VIEW.addType+'" data-a="addType" data-t="'+(VIEW.addType==='bug'?'fr':'bug')+'" aria-label="Type: '+(VIEW.addType==='bug'?'Bug':'FR')+'. Tap to switch">'+(VIEW.addType==='bug'?'Bug':'FR')+'</button><textarea id="addIn" rows="1" placeholder="What did you find? Enter to add" aria-label="New finding"></textarea><button class="psend" type="submit" aria-label="Add">↑</button></form>'}
-function pTop(t){return'<div class="ptop"><button type="button" class="psw" data-p="sw"><span class="pbadge b-'+bk(t)+'">'+esc(bk(t)==='eevee'?'Eevee':'Testing')+'</span><b>'+esc(t.app||'Untitled app')+'</b><i>▾</i></button>'+(t.status==='active'?'<button type="button" class="pfin" data-a="finish">Finish</button>':t.status==='rework'?'<button type="button" class="pfin" data-a="end" data-s="resubmit">Resubmitted</button>':'')+'<button type="button" class="pinfo" data-p="info" aria-label="Task info">ⓘ</button></div>'}
-function pMenu(t){var f=findF(t,VIEW.pm);if(!f)return'';var E=bk(t)==='eevee',p=fPrio(f);
-  return'<div class="psheetbg" data-p="close"><div class="psheet" role="dialog" aria-label="Finding options"><div class="pgrab"></div><b class="pst2">'+esc((f.text||'').slice(0,90))+'</b>'+
-  '<div class="prow"><span>Type</span>'+[['bug','Bug'],['fr','FR']].map(function(x){return'<button type="button" data-p="type" data-v="'+x[0]+'" aria-pressed="'+(f.type===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'+
-  (E?'<div class="prow"><span>Priority</span>'+['P0','P1','P2','P3'].map(function(x){return'<button type="button" data-p="prio" data-v="'+x+'" aria-pressed="'+(p===x)+'">'+x+'</button>'}).join('')+'</div>':'')+
-  '<div class="pacts"><button type="button" data-a="rubEdit" data-id="'+f.id+'">'+(f.rub&&f.rub.raw?'Edit rubric':'Add rubric')+'</button>'+
-  (f.real==='need'?'<button type="button" data-a="realTag" data-id="'+f.id+'" data-v="done">Recording shows both apps ✓</button>':'')+(f.real?'<button type="button" data-a="realTag" data-id="'+f.id+'" data-v="">Not a real-app comparison</button>':'<button type="button" data-a="realTag" data-id="'+f.id+'" data-v="need">Real-app comparison</button>')+
-  (t.status==='rework'&&f.status==='done'?'<button type="button" data-a="fixF" data-id="'+f.id+'" data-v="'+(f.fix==='todo'?'done':'todo')+'">'+(f.fix==='todo'?'Mark fixed':'Flag to fix')+'</button>':'')+
-  '<button type="button" class="pdel" data-p="del" data-id="'+f.id+'">Delete</button></div><button type="button" class="pclose" data-p="close">Done</button></div></div>'}
-function pSwitch(){var t=cur(),ts=allTasks().filter(function(x){return x.status==='active'||x.status==='rework'||x.status==='mfr'});
-  return'<div class="psheetbg" data-p="close"><div class="psheet psw2" role="dialog" aria-label="Tasks"><div class="pgrab"></div><b class="pst2">Open tasks</b>'+(ts.length?ts.map(function(x){var c=counts(x);return'<button type="button" class="ptask'+(t&&x.id===t.id?' on':'')+'" data-a="open" data-id="'+x.id+'"><span class="pbadge b-'+bk(x)+'">'+(bk(x)==='eevee'?'Eevee':'Testing')+'</span><b>'+esc(x.app||'Untitled')+'</b><small class="mono">'+hm(elapsed(x))+' · '+c.n+'/'+G(x)+' · '+esc(OUT[x.status][0])+'</small></button>'}).join(''):'<p class="muted">No open tasks.</p>')+
-  '<div class="pgrid"><button type="button" data-a="new">＋ New task</button><button type="button" data-a="tv">All tasks</button><button type="button" data-a="guide">Guide</button><button type="button" data-p="more">More</button></div></div></div>'}
+/* ===== Tasker Control Center (v2): v1 data + rules, desktop-grade interface. Built into cc.js by build.py ===== */
+document.body.classList.add('cc');
+VIEW.cf=VIEW.cf||'all';VIEW.cq=VIEW.cq||'';
+function cFire(a,attrs){var b=document.createElement('button');b.type='button';b.dataset.a=a;Object.keys(attrs||{}).forEach(function(k){b.dataset[k]=attrs[k]});b.hidden=true;root.appendChild(b);b.click();if(b.parentNode)b.remove()}
+function cCps(t){var k=bk(t),C=bc(t),l=(C.cps||[]).filter(function(m){return!(k==='testing'&&m===30)});if(k==='testing'&&l.indexOf(C.hard||330)<0)l.push(C.hard||330);return l}
+function cNeed(t,m){var k=bk(t);return(CPNEED[k]||{})[m]||(k==='testing'&&m===(bc(t).hard||330)?'hard stop · LFS if below target':'checkpoint')}
+function cStage(t){var st=stagesNow(),m=elapsed(t)/60,s=st[st.length-1];st.forEach(function(x){if(m>=x.a&&m<x.b)s=x});return s}
+function cNext(t){var e=elapsed(t),nx=null;cCps(t).forEach(function(c){if(nx==null&&c*60>e)nx=c});return nx==null?null:{m:nx,need:cNeed(t,nx),left:nx*60-e}}
+function cTone(t){var sn=nextStep(t);return sn.tone==='crit'?'crit':sn.tone==='warn'?'warn':'ok'}
+function cLabel(f){var s=String(f.text||'').split('\n')[0].trim();return s||(f.rub&&f.rub.summary)||'(empty)'}
+function cRubN(f){var r=f.rub||{},n=0;FORMK.forEach(function(k){if(String(r[k]||'').trim())n++});return n}
+/* ---------- top bar ---------- */
+function cTimer(t){useB(t);var C=bc(t),hard=(C.hard||C.aht)*60,e=elapsed(t),live=t.status==='active',nx=live?cNext(t):null,st=cStage(t),tone=cTone(t),pct=Math.min(100,e/hard*100);
+  var ticks=cCps(t).map(function(m){return'<i style="left:'+(m*60/hard*100).toFixed(2)+'%"></i>'}).join('');
+  return'<div class="tclock"><span class="dot '+(running(t)?'on':'')+'"></span><b class="mono">'+hms(e)+'</b><small>'+(live?esc(st.n||''):esc(OUT[t.status][0]))+'</small></div>'+
+  '<div class="tbar" title="AHT '+hm(C.aht*60)+(C.hard&&C.hard!==C.aht?' · hard '+hm(C.hard*60):'')+'"><span style="width:'+pct.toFixed(2)+'%" class="t-'+tone+'"></span>'+ticks+'</div>'+
+  (nx?'<div class="tnext t-'+tone+'"><span>Next <b class="mono">'+hm(nx.m*60)+'</b> · '+esc(nx.need)+'</span><b class="mono">'+mmss(nx.left)+'</b></div>':live?'<div class="tnext t-'+tone+'"><span>'+esc(nextStep(t).h)+'</span></div>':'')}
+function cTop(t){var ts=allTasks().filter(function(x){return x.status==='active'||x.status==='rework'||x.status==='mfr'});
+  return'<header class="ctop"><button type="button" class="ib cmenu" data-c="nav" aria-label="Menu">☰</button>'+
+  (t?'<div class="cswitch"><button type="button" class="cswb" data-c="sw" aria-haspopup="true"><span class="bdg b-'+bk(t)+'">'+(bk(t)==='eevee'?'Eevee':'Testing')+'</span><b>'+esc(t.app||'Untitled app')+'</b><i>▾</i></button>'+
+   (VIEW.csw?'<div class="cmenu-pop" role="menu">'+ts.map(function(x){var c=counts(x);return'<button type="button" role="menuitem" data-a="open" data-id="'+x.id+'"'+(x.id===t.id?' aria-current="true"':'')+'><span class="bdg b-'+bk(x)+'">'+(bk(x)==='eevee'?'E':'T')+'</span><b>'+esc(x.app||'Untitled')+'</b><small class="mono">'+hm(elapsed(x))+' · '+c.n+'/'+G(x)+'</small></button>'}).join('')+'<button type="button" role="menuitem" data-a="new" class="pnew">＋ New task</button><button type="button" role="menuitem" data-a="tv">All tasks</button></div>':'')+'</div>'+
+   '<div class="ctimer" id="ctimer">'+cTimer(t)+'</div>'+
+   '<div class="cacts"><button type="button" class="ib tinfo" data-c="tinfo" aria-label="Task panel" title="Task panel: checkpoints, links, notes">ⓘ</button>'+(t.status==='active'?'<button type="button" class="ib run" data-a="run" aria-label="'+(running(t)?'Pause':'Start')+'" title="'+(running(t)?'Pause':'Start')+' (Alt+P)">'+(running(t)?'❚❚':'▶')+'</button><button type="button" class="btnp" data-a="finish">Finish</button>':t.status==='rework'?'<button type="button" class="btnp" data-a="end" data-s="resubmit">Resubmitted</button>':'')+'</div>'
+  :'<div class="cbrand">Tasker</div>')+'</header>'}
+/* ---------- rail ---------- */
+function cRail(t){var M=VIEW.mode,it=function(a,ic,lb,on,ex){return'<button type="button" class="ri'+(on?' on':'')+'" '+a+(ex||'')+' title="'+lb+'"'+(on?' aria-current="page"':'')+'><i aria-hidden="true">'+ic+'</i><span>'+lb+'</span></button>'};
+  return'<nav class="crail" aria-label="Main"><div class="rbrand"><b>T</b><span>Tasker</span></div>'+
+  it(t?'data-a="open" data-id="'+t.id+'"':'data-a="new"','◎','Workspace',M==='task')+it('data-a="tv"','☰','Tasks',M==='tasks')+it('data-a="new"','＋','New task',M==='new')+it('data-a="lib"','▤','Rubrics',M==='lib')+it('data-a="guide"','?','Guide',M==='guide')+'<span class="rsp"></span>'+it('data-c="settings"','⚙','Settings',M==='settings')+it('data-c="classic"','↗','Classic view',false)+'</nav>'}
+/* ---------- workspace ---------- */
+function cKpis(t){var c=counts(t),E=bk(t)==='eevee',T=E?5:tgt(t),sn=nextStep(t),k=function(l,v,s,tone){return'<div class="kpi'+(tone?' k-'+tone:'')+'"><span>'+l+'</span><b class="mono">'+v+'</b>'+(s?'<small>'+s+'</small>':'')+'</div>'};
+  return'<div class="kpis">'+k('Logged',c.n+'<small>/'+T+'</small>',c.prog?c.prog+' filing':'',c.n>=T?'ok':'')+(E?k('P0 / P1',hiC(t)+'<small>/3</small>','needed for submit or LFS',hiC(t)>=3?'ok':'')+k('Real app',realN(t)+'<small>/3</small>','max 3','' ):k('Bugs',c.b+'<small>/5</small>','min 5',c.b>=5?'ok':'')+k('FRs',c.fr+'<small>/5</small>','min 5',c.fr>=5?'ok':''))+k('Drafts',(t.findings||[]).filter(function(f){return f.status==='draft'}).length,'not filed yet','')+'</div>'+((sn.tone==='warn'||sn.tone==='crit')&&t.status==='active'?'<div class="calert a-'+sn.tone+'"><b>'+esc(sn.h)+'</b>'+(sn.p?'<span>'+esc(sn.p)+'</span>':'')+'</div>':'')}
+function cComposer(t){if(!(t.status==='active'||t.status==='rework'))return'';return'<form class="ccomp" id="addForm"><div class="seg2" role="group" aria-label="Type">'+[['bug','Bug'],['fr','FR']].map(function(x){return'<button type="button" class="'+x[0]+'" data-a="addType" data-t="'+x[0]+'" aria-pressed="'+(VIEW.addType===x[0])+'">'+x[1]+'</button>'}).join('')+'</div><textarea id="addIn" rows="1" placeholder="Describe the finding: page, what breaks, when.  Enter to add · Shift+Enter new line" aria-label="New finding"></textarea><button class="btnp" type="submit">Add</button></form>'}
+function cRow(t,f,i){var st=f.status,E=bk(t)==='eevee',p=fPrio(f),sel=VIEW.sel===f.id,rn=cRubN(f);
+  return'<div class="crow s-'+st+(sel?' sel':'')+(f.fix==='todo'?' fix':'')+'" data-c="sel" data-id="'+f.id+'" role="row" tabindex="-1">'+
+  '<button type="button" class="stp" data-c="adv" data-id="'+f.id+'" title="'+(st==='draft'?'Start filing (Space)':st==='progress'?'Mark logged in Feather (Space)':'Move back to filing')+'">'+(st==='done'?'Logged':st==='progress'?'Filing':'Draft')+'</button>'+
+  '<span class="cn mono">'+(i+1)+'</span><span class="ty '+f.type+'">'+(f.type==='bug'?'Bug':f.type==='fr'?'FR':'?')+'</span>'+(E?'<span class="pr'+(p?' p'+p:'')+'">'+(p||'—')+'</span>':'')+
+  '<span class="tx">'+esc(cLabel(f))+'</span>'+
+  '<span class="ind">'+(f.real?'<em class="'+(f.real==='done'?'ok':'w')+'" title="Real-app comparison'+(f.real==='done'?' · evidence ✓':' · evidence needed')+'">R</em>':'')+(f.fix==='todo'?'<em class="w" title="Needs fix">Fix</em>':'')+(st==='draft'&&dupOf(t,f)?'<em class="w" title="Possible duplicate">Dup</em>':'')+'<em class="'+(rn>=5?'ok':rn?'w':'no')+'" title="Rubric '+rn+'/7">'+rn+'/7</em></span><span class="tm mono">'+hm(f.at||0)+'</span></div>'}
+function cList(t){var all=t.findings||[],q=VIEW.cq.toLowerCase(),fl=all.filter(function(f){return(VIEW.cf==='all'||(VIEW.cf==='done'?f.status==='done':f.status!=='done'))&&(!q||ftxt(f).toLowerCase().indexOf(q)>=0||String(f.text||'').toLowerCase().indexOf(q)>=0)}).slice().sort(function(a,b){return(a.at||0)-(b.at||0)}),c=counts(t),todo=all.filter(function(f){return f.status!=='done'}).length;
+  var idx={};all.slice().sort(function(a,b){return(a.at||0)-(b.at||0)}).forEach(function(f,i){idx[f.id]=i});
+  return'<div class="ctools"><div class="tabs2" role="tablist">'+[['all','All',all.length],['todo','To do',todo],['done','Logged',c.n]].map(function(x){return'<button type="button" role="tab" data-c="cf" data-v="'+x[0]+'" aria-selected="'+(VIEW.cf===x[0])+'">'+x[1]+'<b>'+x[2]+'</b></button>'}).join('')+'</div><input id="cq" class="cq" placeholder="Search findings" value="'+esc(VIEW.cq)+'" aria-label="Search findings"></div>'+
+  '<div class="ctable" role="table">'+(fl.length?fl.map(function(f){return cRow(t,f,idx[f.id])}).join(''):'<div class="cempty">'+(all.length?'Nothing here.':'No findings yet. Type one above and press Enter.<br><small>Desktop keys: <kbd>N</kbd> new · <kbd>J</kbd>/<kbd>K</kbd> move · <kbd>Space</kbd> advance · <kbd>Esc</kbd> close</small>')+'</div>')+'</div>'}
+/* ---------- inspector ---------- */
+function cInspector(t){var f=VIEW.sel&&findF(t,VIEW.sel);if(!f)return cTaskPanel(t);var E=bk(t)==='eevee',p=fPrio(f),r=f.rub||{},rn=cRubN(f),st=f.status;
+  var fld=function(k,l,multi){return'<label class="fld"><span>'+l+'</span>'+(multi?'<textarea rows="2" id="rf-'+k+'" data-cr="'+k+'">'+esc(r[k]||'')+'</textarea>':'<input id="rf-'+k+'" data-cr="'+k+'" value="'+esc(r[k]||'')+'">')+'</label>'};
+  return'<aside class="cins" aria-label="Finding">'+
+  '<div class="ihead"><b>Finding '+((t.findings||[]).slice().sort(function(a,b){return(a.at||0)-(b.at||0)}).indexOf(f)+1)+'</b><span class="mono muted">found '+hm(f.at||0)+(f.doneAt!=null?' · logged '+hm(f.doneAt):'')+'</span><button type="button" class="ib" data-c="close" aria-label="Close (Esc)">✕</button></div>'+
+  '<div class="stepper" role="group" aria-label="Status">'+[['draft','Draft'],['progress','Filing'],['done','Logged']].map(function(x){return'<button type="button" data-c="setst" data-v="'+x[0]+'" aria-pressed="'+(st===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'+
+  (VIEW.cneed?'<div class="calert a-warn"><b>'+esc(VIEW.cneed)+'</b></div>':'')+
+  '<label class="fld"><span>Finding</span><textarea rows="3" id="if-text" data-cf="text">'+esc(f.text||'')+'</textarea></label>'+
+  '<div class="frow"><span>Type</span><div class="seg2">'+[['bug','Bug'],['fr','FR']].map(function(x){return'<button type="button" class="'+x[0]+'" data-c="type" data-v="'+x[0]+'" aria-pressed="'+(f.type===x[0])+'">'+x[1]+'</button>'}).join('')+'</div></div>'+
+  '<div class="frow'+(VIEW.cneed?' need':'')+'"><span>Priority</span><div class="seg2">'+['P0','P1','P2','P3'].map(function(x){return'<button type="button" data-c="prio" data-v="'+x+'" aria-pressed="'+(p===x)+'">'+x+'</button>'}).join('')+'</div></div>'+
+  '<div class="frow"><span>Real app</span><div class="seg2"><button type="button" data-a="realTag" data-id="'+f.id+'" data-v="" aria-pressed="'+!f.real+'">No</button><button type="button" data-a="realTag" data-id="'+f.id+'" data-v="need" aria-pressed="'+(f.real==='need')+'">Yes · evidence?</button><button type="button" data-a="realTag" data-id="'+f.id+'" data-v="done" aria-pressed="'+(f.real==='done')+'">Recorded ✓</button></div></div>'+
+  (t.status==='rework'&&st==='done'?'<div class="frow"><span>Fix</span><div class="seg2"><button type="button" data-a="fixF" data-id="'+f.id+'" data-v="" aria-pressed="'+!f.fix+'">OK</button><button type="button" data-a="fixF" data-id="'+f.id+'" data-v="todo" aria-pressed="'+(f.fix==='todo')+'">Needs fix</button><button type="button" data-a="fixF" data-id="'+f.id+'" data-v="done" aria-pressed="'+(f.fix==='done')+'">Fixed</button></div></div>':'')+
+  '<div class="isec"><div class="ish"><b>Rubric</b><span class="rb '+(rn>=5?'ok':'w')+'">'+rn+'/7</span><button type="button" class="btns" data-c="copyrub"'+(rn?'':' disabled')+'>Copy for Feather</button></div>'+
+  '<label class="fld paste"><span>Paste a full rubric to fill the fields</span><textarea rows="2" id="if-paste" data-c-paste="1" placeholder="Summary: … Priority: … Steps: …"></textarea></label>'+
+  fld('summary','Summary')+fld('path','Page or workflow')+(f.type==='fr'?'':fld('steps','Reproduction steps',1))+fld('expected','Expected behavior',1)+fld('actual','Actual behavior',1)+'</div>'+
+  '<div class="ifoot"><button type="button" class="btns danger" data-c="del">Delete finding</button></div></aside>'}
+function cTaskPanel(t){var e=elapsed(t),k=bk(t),C=bc(t),rdN=rdRequired(t);
+  return'<aside class="cins tpanel" aria-label="Task"><div class="ihead"><b>Task</b><span class="muted">'+esc(C.full||C.name)+'</span>'+(VIEW.cins?'<button type="button" class="ib" data-c="close" aria-label="Close">✕</button>':'')+'</div>'+
+  '<div class="isec"><div class="ish"><b>Checkpoints</b></div><ol class="cps">'+cCps(t).map(function(m){var past=m*60<=e,nx=!past&&(cNext(t)||{}).m===m;return'<li class="'+(past?'past':nx?'next':'')+'"><b class="mono">'+hm(m*60)+'</b><span>'+esc(cNeed(t,m))+'</span></li>'}).join('')+'</ol></div>'+
+  '<div class="isec"><div class="ish"><b>Links</b></div><div class="links">'+(t.featherUrl?'<a class="btns" href="'+esc(t.featherUrl)+'" target="_blank" rel="noopener">Feather ↗</a>':'')+'<a class="btns" href="'+RD_URL+'" target="_blank" rel="noopener">Review Desk ↗</a></div>'+
+  (rdN?'<div class="frow"><span>Review Desk</span><button type="button" class="btns'+(t.rd?' on':'')+'" data-a="rdLog">'+(t.rd?'Logged ✓ · undo':'Mark logged ('+esc(C.rd)+')')+'</button></div>':'')+
+  (k==='testing'?'<div class="frow"><span>App average</span><button type="button" class="btns" data-a="avgPrompt">Target '+tgt(t)+' ✎</button></div>':'')+'</div>'+
+  '<div class="isec"><div class="ish"><b>Notes</b></div><textarea class="cnotes" id="cnotes" data-c-notes="1" rows="5" placeholder="Workflows tested, limitations, anything for the LFS">'+esc(t.notes||'')+'</textarea></div>'+
+  '<div class="isec"><div class="ish"><b>Rules</b></div><p class="muted small">'+esc(k==='eevee'?'5 findings, 3+ P0/P1. Explore ≤15 min. 0:40 under 3 → release. 1:00 LFS only with 3–4 valid and 3+ P0/P1. Max 3 real-app. Auto-unclaim 3h.':'30 or app average, 5 Bugs + 5 FRs. Explore ≤45 min. 2:00 under 10 → release. 4:30 standard, 5:30 hard. Auto-unclaim 8h.')+'</p><button type="button" class="btns" data-a="guide">Open the guide</button></div>'+
+  '<div class="isec"><button type="button" class="btns" data-c="classic">More task tools (classic view) ↗</button></div></aside>'}
+function cSettings(){return'<div class="cpage"><h1>Settings</h1><div class="csettings">'+sideHtml()+'</div></div>'}
+/* ---------- render ---------- */
 function render(){
-  if(!sessOk()){root.innerHTML=authScreen();var ae=$('#aCode')||$('#aEmail');if(ae&&!ae.value)ae.focus();return}
-  var t=cur(),ai0=$('#addIn'),aiv=ai0?ai0.value:'',aif=ai0&&document.activeElement===ai0,ps=$('#pstream'),nearB=ps?(ps.scrollHeight-ps.scrollTop-ps.clientHeight<60):true,pst=ps?ps.scrollTop:0,ae0=document.activeElement,aeD=ae0&&ae0.dataset&&ae0.dataset.in==='ftext'?ae0.dataset.id:null,aeC=aeD?ae0.selectionStart:0;
-  var task=VIEW.mode==='task'&&t,body;
-  if(task&&VIEW.pinfo)body='<div class="pwrap"><div class="pback"><button type="button" data-p="info">← Back to findings</button></div>'+taskHtml(t)+'</div>';
-  else if(task)body='<div class="pmain">'+pTop(t)+pStream(t)+'</div>'+pComposer(t);
-  else body='<div class="pwrap">'+(t?'<div class="pback"><button type="button" data-a="open" data-id="'+t.id+'">← Back to '+esc(t.app||'task')+'</button></div>':'')+(VIEW.mode==='tasks'?tvHtml():VIEW.mode==='lib'?libHtml():VIEW.mode==='guide'?guideHtml():VIEW.mode==='new'?newHtml():emptyHtml())+'</div>';
-  root.innerHTML='<div class="papp">'+(t?'<div id="phud" class="phud">'+phudHtml(t)+'</div>':'')+body+'</div>'+(VIEW.psw?pSwitch():'')+(task&&VIEW.pm?pMenu(t):'')+(task&&VIEW.finish?finishHtml(t):'')+(VIEW.pmore?'<div class="scrim pscrim" data-p="close"></div><div class="pside">'+sideHtml()+'</div>':'');
-  $$('.pc textarea').forEach(grow);var ai1=$('#addIn');if(ai1){if(aiv)ai1.value=aiv;grow(ai1);if(aif)ai1.focus()}
-  var ps1=$('#pstream');if(ps1)ps1.scrollTop=nearB?ps1.scrollHeight:pst;
-  if(aeD){var a1=document.querySelector('.pc textarea[data-id="'+aeD+'"]');if(a1){a1.focus();try{a1.setSelectionRange(aeC,aeC)}catch(e){}}}
+  if(!sessOk()){document.body.classList.add('cc-auth');root.innerHTML='<div class="cauth">'+authScreen()+'</div>';var ae=$('#aCode')||$('#aEmail');if(ae&&!ae.value)ae.focus();return}
+  document.body.classList.remove('cc-auth');
+  var t=cur(),ai0=$('#addIn'),aiv=ai0?ai0.value:'',aif=ai0&&document.activeElement===ai0,a0=document.activeElement,fid=a0&&a0.id&&/^(cq|if-text|if-paste|cnotes|rf-\w+)$/.test(a0.id)?a0.id:'',fc=fid?a0.selectionStart:0,keep={};['cmain','cinsw'].forEach(function(id){var el=$('#'+id);if(el)keep[id]=el.scrollTop});
+  var M=VIEW.mode,task=M==='task'&&t,main;
+  if(task)main='<div class="cmain" id="cmain">'+cKpis(t)+cComposer(t)+cList(t)+'</div><div class="cinsw'+(VIEW.sel||VIEW.cins?' open':'')+'" id="cinsw">'+cInspector(t)+'</div>';
+  else main='<div class="cmain cfull" id="cmain"><div class="cpage">'+(M==='tasks'?tvHtml():M==='lib'?libHtml():M==='guide'?guideHtml():M==='new'?newHtml():M==='settings'?cSettings():emptyHtml())+'</div></div>';
+  root.innerHTML='<div class="capp'+(VIEW.cnav?' navopen':'')+(task?' ws':'')+'">'+cRail(t)+'<div class="cscrim" data-c="close"></div>'+cTop(t&&(task||M!=='task')?t:null)+'<div class="cbody">'+main+'</div></div>'+(task&&VIEW.finish?finishHtml(t):'');
+  var ai1=$('#addIn');if(ai1){if(aiv)ai1.value=aiv;grow(ai1);if(aif)ai1.focus()}
+  $$('.cins textarea').forEach(grow);
+  Object.keys(keep).forEach(function(id){var el=$('#'+id);if(el)el.scrollTop=keep[id]});
+  if(fid){var a1=$('#'+fid);if(a1){a1.focus();try{a1.setSelectionRange(fc,fc)}catch(e){}}}
+  var sr=$('.crow.sel');if(sr&&VIEW.cscroll){sr.scrollIntoView({block:'nearest'});VIEW.cscroll=false}
+  var ct=$('.ctop');if(ct)document.documentElement.style.setProperty('--cth',ct.offsetHeight+'px');
   syncBits();tick();
 }
-function toast(h,p,tone){var box=$('#toasts');if(!box){box=document.createElement('div');box.id='toasts';box.className='toasts';box.setAttribute('aria-live','polite');document.body.appendChild(box)}var el=document.createElement('div');el.className='toast t-'+(tone||'info');el.innerHTML='<b>'+esc(h)+'</b>'+(p?'<span>'+esc(p)+'</span>':'');el.onclick=function(){el.remove()};while(box.firstChild)box.firstChild.remove();box.appendChild(el);setTimeout(function(){el.remove()},tone==='crit'?7000:tone==='warn'?4500:2200)}
-setInterval(function(){var t=cur(),h=$('#phud');if(t&&h)morph(h,phudHtml(t))},1000);
+window.addEventListener('resize',function(){var ct=$('.ctop');if(ct)document.documentElement.style.setProperty('--cth',ct.offsetHeight+'px')});
+function toast(h,p,tone){var box=$('#toasts');if(!box){box=document.createElement('div');box.id='toasts';box.className='toasts';box.setAttribute('aria-live','polite');document.body.appendChild(box)}var el=document.createElement('div');el.className='toast t-'+(tone||'info');el.innerHTML='<b>'+esc(h)+'</b>'+(p?'<span>'+esc(p)+'</span>':'');el.onclick=function(){el.remove()};while(box.firstChild)box.firstChild.remove();box.appendChild(el);setTimeout(function(){el.remove()},tone==='crit'?8000:tone==='warn'?5000:2400)}
+setInterval(function(){var t=cur(),h=$('#ctimer');if(t&&h)morph(h,cTimer(t))},1000);
+/* ---------- actions ---------- */
+function cAdv(t,f){VIEW.cneed='';if(f.status==='draft'){f.status='progress';f.startAt=elapsed(t);f.u=Date.now();saveTask(t);render();return}
+  if(f.status==='progress'){if(bk(t)==='eevee'&&!fPrio(f)){VIEW.sel=f.id;VIEW.cneed='Set a priority to log it (Eevee needs 3 P0/P1).';render();return}sToggle(t,f);return}
+  sToggle(t,f)}
+function cOrder(t){return(t.findings||[]).filter(function(f){return(VIEW.cf==='all'||(VIEW.cf==='done'?f.status==='done':f.status!=='done'))}).slice().sort(function(a,b){return(a.at||0)-(b.at||0)})}
 document.addEventListener('click',function(ev){
-  var a=ev.target.closest('[data-a]');if(a&&(a.closest('.psheet')||a.closest('.pside'))){var keep=a.closest('.psheet')&&VIEW.pm&&/^(realTag|fixF)$/.test(a.dataset.a);if(!keep){VIEW.psw=false;VIEW.pmore=false;VIEW.pm=null}}
-  if(a&&a.dataset.a==='open')VIEW.pinfo=false;
-  if(a)return;
-  var b=ev.target.closest('[data-p]');if(!b)return;if(b.classList.contains('psheetbg')&&ev.target.closest('.psheet'))return;
-  var p=b.dataset.p,t=cur();
-  if(p==='close'){VIEW.pm=null;VIEW.psw=false;VIEW.pmore=false;render();return}
-  if(p==='sw'){VIEW.psw=true;render();return}
-  if(p==='more'){VIEW.psw=false;VIEW.pmore=true;render();return}
-  if(p==='info'){VIEW.pinfo=!VIEW.pinfo;render();window.scrollTo(0,0);return}
-  if(p==='pf'){VIEW.pf=b.dataset.v;render();return}
-  if(p==='menu'){VIEW.pm=b.dataset.id;render();return}
-  if(!t)return;var f=findF(t,VIEW.pm||b.dataset.id);
-  if(p==='type'&&f){f.type=b.dataset.v;f.u=Date.now();saveTask(t);render();return}
-  if(p==='prio'&&f){f.rub=f.rub||{};f.rub.prio=b.dataset.v;f.u=Date.now();saveTask(t);render();return}
-  if(p==='del'){VIEW.pm=null;VIEW.confirmDel=b.dataset.id;pFire('delF',{id:b.dataset.id});return}
+  var a=ev.target.closest('[data-a]');if(a){if(VIEW.csw)VIEW.csw=false;if(VIEW.cnav)VIEW.cnav=false;if(a.dataset.a==='open'||a.dataset.a==='new')VIEW.sel=null;return}
+  var b=ev.target.closest('[data-c]');if(!b){if(VIEW.csw){VIEW.csw=false;render()}return}
+  var c=b.dataset.c,t=cur(),f=t&&findF(t,b.dataset.id||VIEW.sel);
+  if(c==='sel'){if(ev.target.closest('button'))return;VIEW.sel=VIEW.sel===b.dataset.id?null:b.dataset.id;VIEW.cneed='';VIEW.cins=false;render();return}
+  if(c==='adv'&&f){cAdv(t,f);return}
+  if(c==='close'){VIEW.sel=null;VIEW.cins=false;VIEW.cnav=false;VIEW.cneed='';render();return}
+  if(c==='nav'){VIEW.cnav=!VIEW.cnav;render();return}
+  if(c==='sw'){VIEW.csw=!VIEW.csw;render();return}
+  if(c==='cf'){VIEW.cf=b.dataset.v;render();return}
+  if(c==='settings'){VIEW.mode='settings';VIEW.cnav=false;render();return}
+  if(c==='classic'){location.href='/tasker/';return}
+  if(c==='tinfo'){VIEW.cins=!VIEW.cins;VIEW.sel=null;render();return}
+  if(!f)return;
+  if(c==='setst'){var v=b.dataset.v;if(v===f.status)return;if(v==='done'){if(bk(t)==='eevee'&&!fPrio(f)){VIEW.cneed='Set a priority to log it (Eevee needs 3 P0/P1).';render();return}if(f.status==='draft'){f.status='progress';f.startAt=elapsed(t)}sToggle(t,f);return}if(v==='progress'){if(f.status==='done'){sToggle(t,f);return}f.status='progress';f.startAt=elapsed(t)}else{f.status='draft';delete f.doneAt;delete f.startAt}f.u=Date.now();saveTask(t);render();checkGates();return}
+  if(c==='type'){f.type=b.dataset.v;if(f.rub)f.rub.type=f.type;f.u=Date.now();saveTask(t);render();return}
+  if(c==='prio'){f.rub=f.rub||{};f.rub.prio=b.dataset.v;f.u=Date.now();saveTask(t);var need=VIEW.cneed;VIEW.cneed='';if(need&&f.status==='progress'){sToggle(t,f);return}render();return}
+  if(c==='del'){VIEW.sel=null;VIEW.confirmDel=f.id;cFire('delF',{id:f.id});return}
+  if(c==='copyrub'){var r=f.rub||{},txt=KEEP.filter(function(x){return String(r[x.k]||'').trim()}).map(function(x){return x.l+': '+r[x.k]}).join('\n');try{navigator.clipboard.writeText(txt);toast('Rubric copied','Paste it into Feather.','ok')}catch(e){toast('Copy failed','Select the fields and copy by hand.','warn')}return}
 },true);
-/* quick syntax in the composer: "fr: text p1" */
-document.addEventListener('submit',function(ev){if(ev.target.id!=='addForm')return;var inp=$('#addIn'),t=cur();if(!inp||!t)return;var v=inp.value,ty=null,pr=null,m=v.match(/^\s*(fr|f|bug|b)\s*[:\-]\s*/i);if(m){ty=/^f/i.test(m[1])?'fr':'bug';v=v.slice(m[0].length)}var q=v.match(/\s+p([0-3])\s*$/i);if(q){pr='P'+q[1];v=v.slice(0,q.index)}if(!ty&&!pr)return;inp.value=v;var prev=VIEW.addType;if(ty)VIEW.addType=ty;var before={};(t.findings||[]).forEach(function(f){before[f.id]=1});
-  setTimeout(function(){VIEW.addType=prev;var nf=(t.findings||[]).filter(function(f){return!before[f.id]})[0];if(nf&&pr){nf.rub=nf.rub||{};nf.rub.prio=pr;saveTask(t)}render();var ai=$('#addIn');if(ai)ai.focus()},0)},true);
-/* swipe a card: right = move on, left = delete (undo shows) */
-(function(){var sx=0,sy=0,el=null,dx=0;document.addEventListener('pointerdown',function(e){var c=e.target.closest('.pc');if(!c||e.target.closest('textarea,button'))return;el=c;sx=e.clientX;sy=e.clientY;dx=0});
-document.addEventListener('pointermove',function(e){if(!el)return;dx=e.clientX-sx;if(Math.abs(e.clientY-sy)>30&&Math.abs(dx)<30){el.style.transform='';el=null;return}el.style.transform='translateX('+dx+'px)';el.classList.toggle('sw-r',dx>60);el.classList.toggle('sw-l',dx<-60)});
-document.addEventListener('pointerup',function(){if(!el)return;var id=el.dataset.fid,d=dx;el.style.transform='';el=null;if(d>80)pFire('sdone',{id:id});else if(d<-80){VIEW.confirmDel=id;pFire('delF',{id:id})}})})();
+document.addEventListener('input',function(ev){var el=ev.target,t=cur();if(!t)return;
+  if(el.id==='cq'){VIEW.cq=el.value;render();return}
+  if(el.dataset.cNotes){t.notes=el.value;saveTask(t);return}
+  var f=VIEW.sel&&findF(t,VIEW.sel);if(!f)return;
+  if(el.dataset.cf==='text'){f.text=el.value;f.u=Date.now();saveTask(t);grow(el);var rw=document.querySelector('.crow.sel .tx');if(rw)rw.textContent=cLabel(f);return}
+  if(el.dataset.cr){f.rub=f.rub||{};f.rub[el.dataset.cr]=el.value;f.rub.at=Date.now();f.rub.app=t.app;f.u=Date.now();saveTask(t);if(el.tagName==='TEXTAREA')grow(el);return}
+  if(el.dataset.cPaste){var raw=el.value;if(raw.trim().length<8)return;var pr=parseRubric(raw).fields;f.rub=f.rub||{};KEEP.forEach(function(x){if(String(pr[x.k]||'').trim())f.rub[x.k]=String(pr[x.k]).trim()});f.rub.raw=raw;f.rub.at=Date.now();f.rub.app=t.app;if(f.rub.type==='bug'||f.rub.type==='fr')f.type=f.rub.type;if(!String(f.text||'').trim()&&f.rub.summary)f.text=f.rub.summary;autoReal(t);f.u=Date.now();saveTask(t);el.value='';render();toast('Rubric filled',cRubN(f)+' of 7 fields','ok');return}
+},true);
+document.addEventListener('change',function(ev){if(ev.target.dataset&&(ev.target.dataset.cr||ev.target.dataset.cf))render()},true);
+document.addEventListener('keydown',function(ev){var t=cur();if(!t||VIEW.mode!=='task')return;var tag=(ev.target.tagName||'').toLowerCase(),typing=tag==='input'||tag==='textarea'||ev.target.isContentEditable;
+  if(ev.key==='Escape'){if(typing)ev.target.blur();if(VIEW.sel||VIEW.cins||VIEW.csw||VIEW.cnav){VIEW.sel=null;VIEW.cins=false;VIEW.csw=false;VIEW.cnav=false;VIEW.cneed='';render()}return}
+  if(ev.altKey&&(ev.key==='p'||ev.key==='π')){ev.preventDefault();cFire('run');return}
+  if(typing||ev.metaKey||ev.ctrlKey||ev.altKey)return;
+  var list=cOrder(t),i=list.findIndex(function(f){return f.id===VIEW.sel});
+  if(ev.key==='n'||ev.key==='/'){var ai=$('#addIn');if(ai){ev.preventDefault();ai.focus()}return}
+  if(ev.key==='j'||ev.key==='ArrowDown'){if(!list.length)return;ev.preventDefault();VIEW.sel=list[Math.min(list.length-1,i+1)].id;VIEW.cscroll=true;render();return}
+  if(ev.key==='k'||ev.key==='ArrowUp'){if(!list.length)return;ev.preventDefault();VIEW.sel=list[Math.max(0,i<0?0:i-1)].id;VIEW.cscroll=true;render();return}
+  if(ev.key===' '&&i>=0){ev.preventDefault();cAdv(t,list[i]);return}
+  if(/^[0-3]$/.test(ev.key)&&i>=0&&bk(t)==='eevee'){var f=list[i];f.rub=f.rub||{};f.rub.prio='P'+ev.key;f.u=Date.now();saveTask(t);render();return}
+  if(ev.key==='b'&&i>=0){list[i].type='bug';saveTask(t);render();return}
+  if(ev.key==='f'&&i>=0){list[i].type='fr';saveTask(t);render();return}
+});
 render();
 
 })();
