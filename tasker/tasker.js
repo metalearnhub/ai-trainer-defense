@@ -388,6 +388,16 @@ function floatHtml(t){useB(t);
   '<div class="fl2"><div class="ftrack">'+track+'<span class="ffill" style="width:'+Math.min(100,m/AHT*100)+'%"></span><span class="fnow" style="left:'+Math.min(100,m/AHT*100)+'%"></span>'+ticks+'</div></div>'+
   '<div class="fl3"><span class="fstage">Now · <b>'+esc(st.n)+'</b>'+(m<st.b?' <small class="mono">ends in '+mmss((st.b-m)*60)+'</small>':'')+'</span><span class="fnext">'+(nx?'Next · <b>'+nx.t+'</b> <small class="mono">in '+mmss((nx.m-m)*60)+'</small>':'No gates left')+(need?' · <em>'+esc(need)+(cp===C.cp||cp===60||cp===120?' (have '+c.n+')':'')+'</em>':'')+'</span></div>'+
   '<div class="fl4 '+sn.tone+'">'+esc(sn.h)+'</div></div>'}
+function morph(el,html){var tmp=document.createElement('div');tmp.innerHTML=html;(function m(a,b){
+  var ac=a.childNodes,bc=b.childNodes,i;
+  if(ac.length!==bc.length){a.innerHTML=b.innerHTML;return}
+  for(i=0;i<bc.length;i++){var x=ac[i],y=bc[i];
+    if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName){a.replaceChild(y.cloneNode(true),x);continue}
+    if(y.nodeType===3){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;continue}
+    if(y.nodeType!==1)continue;
+    var ya=y.attributes,k;for(k=0;k<ya.length;k++)if(x.getAttribute(ya[k].name)!==ya[k].value)x.setAttribute(ya[k].name,ya[k].value);
+    for(k=x.attributes.length-1;k>=0;k--)if(!y.hasAttribute(x.attributes[k].name))x.removeAttribute(x.attributes[k].name);
+    m(x,y)}})(el,tmp)}
 function floatWrap(){var t=cur();return t&&VIEW.mode==='task'?'<div class="fltw" id="fltw">'+floatHtml(t)+'</div>':''}
 function syncFh(){var w=$('#fltw'),px=(w?w.offsetHeight:0)+'px';if(document.documentElement.style.getPropertyValue('--fh')!==px)document.documentElement.style.setProperty('--fh',px)}
 function tick(){
@@ -396,7 +406,7 @@ function tick(){
     if(c)c.innerHTML=hms(e)+'<small> / '+hms(AHT*60)+'</small>';if(b)b.style.width=Math.min(100,e/(AHT*60)*100)+'%';if(l)l.textContent=e<AHT*60?hm(AHT*60-e)+' left':'Over AHT by '+hm(e-AHT*60);
     document.title=hm(e)+' · '+counts(t).n+'/'+G(t)+' · '+(t.app||'Task')+' · AI Trainer Tasker';
     var m=Math.floor(e/60);if(m!==lastMin){lastMin=m;var nx=$('#next');if(nx){var s=nextStep(t);nx.className='next '+s.tone;nx.innerHTML='<div class="row"><span class="lab">Rule check</span><span class="sp"></span><button class="btn sm ghost" data-a="guide" data-g="clock" data-tip="Open the guide at the clock-vs-count table.">Guide</button></div><h2>'+esc(s.h)+'</h2><p>'+esc(s.p)+'</p>'}}var gb=$('#gates');if(gb)gb.innerHTML=gatesHtml(e);
-    var fw=$('#fltw');if(fw){fw.innerHTML=floatHtml(t);syncFh()}
+    var fw=$('#fltw');if(fw){morph(fw,floatHtml(t));syncFh()}
     var mb=$('#mbar');if(mb)mb.innerHTML=mbarHtml(t);
     var hd=$('#hud');if(hd){hd.className='hud heat-'+heatOf(t).cls;hd.innerHTML=hudInner(t)}var hr=$('#hrule');if(hr&&Math.floor(e)%15===0){var tmp=document.createElement('div');tmp.innerHTML=hruleHtml(t);hr.replaceWith(tmp.firstChild)}
     if(Math.floor(e)%5===0){var sg=$('#strat');if(sg)sg.innerHTML=stratHtml(t)}
