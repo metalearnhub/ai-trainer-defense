@@ -535,3 +535,4 @@ html{scroll-padding-top:calc(var(--fh) + 8px);scroll-padding-bottom:80px}
 .sview .addbar .addta{grid-column:1;flex:none;min-height:48px}
 .sview .addbar .btn{grid-column:2;align-self:stretch;min-width:64px}
 .app:not(.simple) #main [data-a=run],.app:not(.simple) #clk,.app:not(.simple) #clkBar,.app:not(.simple) #left{display:none!important}
+.rmodal{z-index:95!important}
