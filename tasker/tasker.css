@@ -506,3 +506,32 @@ html{scroll-padding-top:calc(var(--fh) + 8px);scroll-padding-bottom:80px}
 .btn.sm{min-height:36px}
 .fpace{max-width:none;flex:none}
 @container (max-width:430px){.fcnt em{display:none}}
+/* ---- app shell v3: bottom tabs + drawer everywhere ---- */
+:root{--bn:calc(58px + env(safe-area-inset-bottom,0px))}
+.app.dr{grid-template-columns:minmax(0,1fr)!important}
+.app.dr .side{display:flex!important;position:fixed;top:var(--fh);bottom:var(--bn);left:0;width:min(320px,88vw);z-index:70;transform:translateX(-105%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.35);overflow-y:auto}
+.app.dr .side.open{transform:none}
+.app.dr .sidecollapse,.app.dr .sideopen,.app.dr .mobfab{display:none!important}
+.app.dr:has(.side.open) .scrim{display:block;position:fixed;inset:0;top:var(--fh);bottom:var(--bn);z-index:65;background:rgba(0,0,0,.5)}
+.app.dr .main{padding-bottom:calc(var(--bn) + 24px);overflow-y:visible}
+.app.dr .tview,.app.dr .tcenter,.app.dr .tright{height:auto}
+.app.dr .tview{grid-template-columns:minmax(0,1fr)}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:62;display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -2px 14px rgba(0,0,0,.18)}
+.bn{flex:1;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:0;color:var(--muted,inherit);font:600 12px/1 inherit;cursor:pointer;padding:6px 0}
+.bn i{font-style:normal;font-size:20px;line-height:1}.bn.on{color:var(--accent)}.bn.on i{transform:scale(1.1)}
+.bn:nth-child(3) i{background:var(--accent);color:var(--bg);width:34px;height:26px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;font-size:18px}
+.vtabs{display:flex;gap:4px;padding:4px;margin:10px auto 0;max-width:760px;width:calc(100% - 24px);background:color-mix(in srgb,var(--line) 18%,transparent);border-radius:14px}
+.vtabs button{flex:1;min-height:42px;border:0;border-radius:11px;background:none;color:inherit;font:700 14px inherit;cursor:pointer}
+.vtabs button[aria-selected=true]{background:var(--panel);box-shadow:0 1px 6px rgba(0,0,0,.25);color:var(--accent)}
+.sfoot{bottom:var(--bn);border-top:1px solid var(--line)}.sfoot .btn{flex:1;min-height:48px}
+.app.simple .sview{padding-bottom:130px}
+.sheetbg{z-index:85}
+
+/* ---- cut the redundancy ---- */
+.app.dr .tview{display:flex;flex-direction:column}.app.dr .tright{order:-1;width:auto;max-width:none}
+.app:not(.simple) #addForm,.app:not(.simple) .mobtoggle,.app:not(.simple) .hud [data-a=run]{display:none!important}
+.sview .addbar{display:grid;grid-template-columns:1fr auto;gap:8px}
+.sview .addbar .seg{grid-column:1/-1;justify-self:start}
+.sview .addbar .addta{grid-column:1;flex:none;min-height:48px}
+.sview .addbar .btn{grid-column:2;align-self:stretch;min-width:64px}
+.app:not(.simple) #main [data-a=run],.app:not(.simple) #clk,.app:not(.simple) #clkBar,.app:not(.simple) #left{display:none!important}
