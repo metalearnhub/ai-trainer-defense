@@ -245,7 +245,7 @@ if(IDX.cur&&!TASKS[IDX.cur]){IDX.cur=null;VIEW.mode='empty'}
 function render(){
   if(!sessOk()){root.innerHTML=authScreen();var ae=$('#aCode')||$('#aEmail');if(ae&&!ae.value)ae.focus();return}
   var ae0=document.activeElement,aeId=ae0&&ae0.id&&/^(fq|tvq|tvfq)$/.test(ae0.id)?ae0.id:'',aeP=aeId?ae0.selectionStart:0,t=cur(),keep={},ai0=$('#addIn'),aiv=ai0?ai0.value:'',aif=ai0&&document.activeElement===ai0,aic=ai0?ai0.selectionStart:0;['main','fscroll','tright'].forEach(function(id){var el=$('#'+id);if(el)keep[id]=el.scrollTop});
-  root.innerHTML='<div class="app'+(IDX.settings.noside?' noside':'')+'"><button class="btn mobfab" data-a="menu" aria-label="Open menu: tasks, all findings, performance, guide">☰ Menu</button>'+(IDX.settings.noside?'<button class="btn sm sideopen" data-a="collapse" aria-label="Show task list">»</button>':'')+sideHtml()+'<main class="main" id="main">'+(VIEW.mode==='tasks'?tvHtml():VIEW.mode==='lib'?libHtml():VIEW.mode==='guide'?guideHtml():VIEW.mode!=='new'&&t?taskHtml(t):'<div class="wrap">'+(VIEW.mode==='new'?newHtml():emptyHtml())+'</div>')+'</main></div>';
+  root.innerHTML=floatWrap()+'<div class="app'+(IDX.settings.noside?' noside':'')+(IDX.settings.focus&&VIEW.mode==='task'?' focus':'')+'"><button class="btn mobfab" data-a="menu" aria-label="Open menu: tasks, all findings, performance, guide">☰ Menu</button>'+(IDX.settings.noside?'<button class="btn sm sideopen" data-a="collapse" aria-label="Show task list">»</button>':'')+sideHtml()+'<main class="main" id="main">'+(VIEW.mode==='tasks'?tvHtml():VIEW.mode==='lib'?libHtml():VIEW.mode==='guide'?guideHtml():VIEW.mode!=='new'&&t?taskHtml(t):'<div class="wrap">'+(VIEW.mode==='new'?newHtml():emptyHtml())+'</div>')+'</main></div>';
   $$('.f textarea').forEach(grow);var ai1=$('#addIn');if(ai1){if(aiv)ai1.value=aiv;grow(ai1);if(aif){ai1.focus();try{ai1.setSelectionRange(aic,aic)}catch(e){}}}
   Object.keys(keep).forEach(function(id){var el=$('#'+id);if(el)el.scrollTop=keep[id]});
   if(aeId){var ae1=$('#'+aeId);if(ae1){ae1.focus();try{ae1.setSelectionRange(aeP,aeP)}catch(e){}}}
@@ -350,17 +350,36 @@ function grow(el){el.style.height='auto';el.style.height=el.scrollHeight+'px'}
 
 /* ---------- tick ---------- */
 var lastMin=-1;
+
+/* ---------- floating timer (always visible, any zoom) ---------- */
+var CPNEED={eevee:{15:'decide: can you reach 5?',40:'need 3 logged',60:'5 logged, 3+ P0/P1'},testing:{30:'decide: workable?',45:'decide: can it hit the target?',120:'need 10 logged',270:'target reached'}};
+function floatHtml(t){useB(t);
+  var C=bc(t),e=elapsed(t),m=e/60,c=counts(t),T=tgt(t),g=G(t),st=stageFor(t,m),h=heatOf(t),GN=gatesNow(),nx=null,i;
+  for(i=0;i<GN.length;i++)if(GN[i].m>m){nx=GN[i];break}
+  var cp=null;for(i=0;i<C.cps.length;i++)if(C.cps[i]>m){cp=C.cps[i];break}
+  var need=cp!=null?(CPNEED[C.id][cp]||''):'',over=e>=AHT*60,pf=planFound(m,T),F=c.all;
+  var pace=c.n>=g&&(C.id!=='eevee'||hiC(t)>=3)?['ok','Done · submit']:over?['bad','Over AHT']:F>=pf+0.5?['ok','Ahead']:F>=pf-0.5?['ok','On pace']:F>=pf-2?['warn','Behind · speed up']:['bad','Rush'];
+  var S=stagesNow(),track=S.map(function(x){var w=(x.b-x.a)/AHT*100;return'<i class="fseg'+(x===st?' on':'')+'" style="flex:'+w+' 1 0" title="'+esc(x.n)+'"><b>'+esc(x.n)+'</b></i>'}).join('');
+  var ticks=GN.filter(function(x){return x.m<AHT}).map(function(x){return'<u style="left:'+(x.m/AHT*100)+'%"><s>'+x.t+'</s></u>'}).join('');
+  var sn=nextStep(t);
+  return'<div class="flt heat-'+h.cls+'"><div class="fl1"><b class="fclk mono" title="Elapsed on the AHT clock">'+hms(e)+'</b><span class="fleft mono">'+(over?'+'+hm(e-AHT*60):hm(AHT*60-e)+' left')+'</span><span class="fbatch pill batch b-'+C.id+'">'+esc(C.name)+'</span><span class="fpace '+pace[0]+'">'+pace[1]+'</span><span class="fcnt mono" title="Logged / goal. Found in brackets"><b>'+c.n+'</b>/'+g+'<small> ('+F+' found)</small>'+(C.id==='eevee'?'<em> · '+hiC(t)+'/3 P0/P1</em>':'')+'</span><span class="fsp"></span><button type="button" class="fb" data-a="run" aria-label="'+(running(t)?'Pause':'Start')+' the clock">'+(running(t)?'⏸':'▶')+'</button><button type="button" class="fb" data-a="focus" aria-pressed="'+(!!IDX.settings.focus)+'" aria-label="Focus mode: hide the side panels">'+(IDX.settings.focus?'⤢ Show all':'◧ Focus')+'</button></div>'+
+  '<div class="fl2"><div class="ftrack">'+track+'<span class="ffill" style="width:'+Math.min(100,m/AHT*100)+'%"></span><span class="fnow" style="left:'+Math.min(100,m/AHT*100)+'%"></span>'+ticks+'</div></div>'+
+  '<div class="fl3"><span class="fstage">Now · <b>'+esc(st.n)+'</b>'+(m<st.b?' <small class="mono">ends in '+mmss((st.b-m)*60)+'</small>':'')+'</span><span class="fnext">'+(nx?'Next · <b>'+nx.t+'</b> <small class="mono">in '+mmss((nx.m-m)*60)+'</small>':'No gates left')+(need?' · <em>'+esc(need)+(cp===C.cp||cp===60||cp===120?' (have '+c.n+')':'')+'</em>':'')+'</span></div>'+
+  '<div class="fl4 '+sn.tone+'">'+esc(sn.h)+'</div></div>'}
+function floatWrap(){var t=cur();return t&&VIEW.mode==='task'?'<div class="fltw" id="fltw">'+floatHtml(t)+'</div>':''}
+function syncFh(){var w=$('#fltw'),px=(w?w.offsetHeight:0)+'px';if(document.documentElement.style.getPropertyValue('--fh')!==px)document.documentElement.style.setProperty('--fh',px)}
 function tick(){
   var t=cur();if(t)useB(t);
   if(t&&VIEW.mode==='task'){var e=elapsed(t),c=$('#clk'),b=$('#clkBar'),l=$('#left');
     if(c)c.innerHTML=hms(e)+'<small> / '+hms(AHT*60)+'</small>';if(b)b.style.width=Math.min(100,e/(AHT*60)*100)+'%';if(l)l.textContent=e<AHT*60?hm(AHT*60-e)+' left':'Over AHT by '+hm(e-AHT*60);
     document.title=hm(e)+' · '+counts(t).n+'/'+G(t)+' · '+(t.app||'Task')+' · AI Trainer Tasker';
     var m=Math.floor(e/60);if(m!==lastMin){lastMin=m;var nx=$('#next');if(nx){var s=nextStep(t);nx.className='next '+s.tone;nx.innerHTML='<div class="row"><span class="lab">Rule check</span><span class="sp"></span><button class="btn sm ghost" data-a="guide" data-g="clock" data-tip="Open the guide at the clock-vs-count table.">Guide</button></div><h2>'+esc(s.h)+'</h2><p>'+esc(s.p)+'</p>'}}var gb=$('#gates');if(gb)gb.innerHTML=gatesHtml(e);
+    var fw=$('#fltw');if(fw){fw.innerHTML=floatHtml(t);syncFh()}
     var mb=$('#mbar');if(mb)mb.innerHTML=mbarHtml(t);
     var hd=$('#hud');if(hd){hd.className='hud heat-'+heatOf(t).cls;hd.innerHTML=hudInner(t)}var hr=$('#hrule');if(hr&&Math.floor(e)%15===0){var tmp=document.createElement('div');tmp.innerHTML=hruleHtml(t);hr.replaceWith(tmp.firstChild)}
     if(Math.floor(e)%5===0){var sg=$('#strat');if(sg)sg.innerHTML=stratHtml(t)}
     var M=null;$$('[data-ft]').forEach(function(el){var f=findF(t,el.dataset.ft);if(!f)return;M=M||metrics(t);var sp=e-(f.startAt||e),tg=M.target*60;el.textContent=mmss(sp)+' / '+mmss(tg);el.className='ftimer'+(sp>tg?' over':'');var sk=document.querySelector('[data-stuck="'+f.id+'"]');if(sk)sk.classList.toggle('over',sp>tg)});
-  }else document.title='AI Trainer Tasker';
+  }else{document.title='AI Trainer Tasker';syncFh()}
 }
 setInterval(tick,1000);
 setInterval(checkGates,15000);
@@ -386,6 +405,7 @@ document.addEventListener('click',function(ev){
   if(a==='lateToggle'){var lb=$('#lateBox');if(lb)lb.hidden=!b.checked;return}
   if(a==='huntDone'&&t){t.huntDone=true;t.huntAt=elapsed(t);saveTask(t);render();toast('Exploration done','Stage moved to Log: In progress → Flow → Feather.','ok');return}
   if(a==='editPre'&&t){VIEW.editPre=!VIEW.editPre;render();return}
+  if(a==='focus'){IDX.settings.focus=!IDX.settings.focus;saveIdx();render();return}
   if(a==='collapse'){IDX.settings.noside=!IDX.settings.noside;saveIdx();render();return}
   if(!t)return;
   if(a==='copyId'){var done=function(){toast('Copied',t.featherId,'ok')};if(navigator.clipboard)navigator.clipboard.writeText(t.featherId).then(done,function(){prompt('Copy the Feather ID',t.featherId)});return}
