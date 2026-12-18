@@ -572,3 +572,17 @@ html{scroll-padding-top:calc(var(--fh) + 8px);scroll-padding-bottom:80px}
 .sst{width:40px;height:40px;flex:none}
 .sbody textarea{font-size:15px;line-height:1.35}
 .app.dr:not(.simple) .hud,.app.dr:not(.simple) .mbar{display:none!important}
+/* QA v4 fixes */
+.toasts{width:min(560px,calc(100vw - 16px))}
+.toast.t-crit{width:100%;box-sizing:border-box}
+.toast.mini span{display:none}
+.toast.undo{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}.toast.undo button{display:inline-flex!important;min-height:36px}
+.flt.heat-over{background:#7a1410;border-left-color:#ff6b5e;color:#fff}
+.flt.heat-over .fpace.bad{background:#fff;color:#7a1410}
+@media (max-height:520px){
+ .sheet{gap:6px;padding:10px 12px}
+ .sheet .big{order:-1;min-height:42px}
+ .sheet .sttl{order:-2;font-size:15px}
+ .sheet>p.muted{display:none}
+ .sheet .srd{padding:6px 8px}.sheet .srd span{font-size:12px}
+}
