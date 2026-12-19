@@ -586,3 +586,4 @@ html{scroll-padding-top:calc(var(--fh) + 8px);scroll-padding-bottom:80px}
  .sheet>p.muted{display:none}
  .sheet .srd{padding:6px 8px}.sheet .srd span{font-size:12px}
 }
+.pill.b-research{background:rgba(124,58,237,.14);color:#7c3aed}
