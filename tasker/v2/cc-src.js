@@ -36,15 +36,15 @@ function cRow(t,f,i){var st=f.status,E=bk(t)==='eevee',p=fPrio(f),sel=VIEW.sel==
   '<span class="cn mono">'+(i+1)+'</span><span class="ty '+f.type+'">'+(f.type==='bug'?'Bug':f.type==='fr'?'FR':'?')+'</span>'+(E?'<span class="pr'+(p?' p'+p:'')+'">'+(p||'—')+'</span>':'')+
   '<span class="tx">'+esc(cLabel(f))+'</span>'+
   '<span class="ind">'+(f.real?'<em class="'+(f.real==='done'?'ok':'w')+'" title="Real-app comparison'+(f.real==='done'?' · evidence ✓':' · evidence needed')+'">R</em>':'')+(f.fix==='todo'?'<em class="w" title="Needs fix">Fix</em>':'')+(st==='draft'&&dupOf(t,f)?'<em class="w" title="Possible duplicate">Dup</em>':'')+'<em class="'+(rn>=5?'ok':rn?'w':'no')+'" title="Rubric '+rn+'/7">'+rn+'/7</em></span><span class="tm mono">'+hm(f.at||0)+'</span></div>'}
-function cList(t){var all=t.findings||[],q=(VIEW.cq||'').toLowerCase(),fl=all.filter(function(f){return(!VIEW.cf||VIEW.cf==='all'||(VIEW.cf==='done'?f.status==='done':f.status!=='done'))&&(!q||ftxt(f).toLowerCase().indexOf(q)>=0||String(f.text||'').toLowerCase().indexOf(q)>=0)}).slice().sort(function(a,b){return(a.at||0)-(b.at||0)}),c=counts(t),todo=all.filter(function(f){return f.status!=='done'}).length;
-  var idx={};all.slice().sort(function(a,b){return(a.at||0)-(b.at||0)}).forEach(function(f,i){idx[f.id]=i});
+function cList(t){var all=t.findings||[],q=(VIEW.cq||'').toLowerCase(),fl=all.filter(function(f){return(!VIEW.cf||VIEW.cf==='all'||(VIEW.cf==='done'?f.status==='done':f.status!=='done'))&&(!q||ftxt(f).toLowerCase().indexOf(q)>=0||String(f.text||'').toLowerCase().indexOf(q)>=0)}).slice().sort(oldFirst),c=counts(t),todo=all.filter(function(f){return f.status!=='done'}).length;
+  var idx={};all.slice().sort(oldFirst).forEach(function(f,i){idx[f.id]=i});
   return'<div class="ctools"><div class="tabs2" role="tablist">'+[['all','All',all.length],['todo','To do',todo],['done','Logged',c.n]].map(function(x){return'<button type="button" role="tab" data-c="cf" data-v="'+x[0]+'" aria-selected="'+((VIEW.cf||'all')===x[0])+'">'+x[1]+'<b>'+x[2]+'</b></button>'}).join('')+'</div><input id="cq" class="cq" placeholder="Search findings" value="'+esc(VIEW.cq||'')+'" aria-label="Search findings"></div>'+
   '<div class="ctable" role="table">'+(fl.length?fl.map(function(f){return cRow(t,f,idx[f.id])}).join(''):'<div class="cempty">'+(all.length?'Nothing here.':'No findings yet. Type one above and press Enter.<br><small>Desktop keys: <kbd>N</kbd> new · <kbd>J</kbd>/<kbd>K</kbd> move · <kbd>Space</kbd> advance · <kbd>Esc</kbd> close</small>')+'</div>')+'</div>'}
 /* ---------- inspector ---------- */
 function cInspector(t){var f=VIEW.sel&&findF(t,VIEW.sel);if(!f)return cTaskPanel(t);var E=bk(t)==='eevee',p=fPrio(f),r=f.rub||{},rn=cRubN(f),st=f.status;
   var fld=function(k,l,multi){return'<label class="fld"><span>'+l+'</span>'+(multi?'<textarea rows="2" id="rf-'+k+'" data-cr="'+k+'">'+esc(r[k]||'')+'</textarea>':'<input id="rf-'+k+'" data-cr="'+k+'" value="'+esc(r[k]||'')+'">')+'</label>'};
   return'<aside class="cins" aria-label="Finding">'+
-  '<div class="ihead"><b>Finding '+((t.findings||[]).slice().sort(function(a,b){return(a.at||0)-(b.at||0)}).indexOf(f)+1)+'</b><span class="mono muted">found '+hm(f.at||0)+(f.doneAt!=null?' · logged '+hm(f.doneAt):'')+'</span><button type="button" class="ib" data-c="close" aria-label="Close (Esc)">✕</button></div>'+
+  '<div class="ihead"><b>Finding '+((t.findings||[]).slice().sort(oldFirst).indexOf(f)+1)+'</b><span class="mono muted">found '+hm(f.at||0)+(f.doneAt!=null?' · logged '+hm(f.doneAt):'')+'</span><button type="button" class="ib" data-c="close" aria-label="Close (Esc)">✕</button></div>'+
   '<div class="stepper" role="group" aria-label="Status">'+[['draft','Draft'],['progress','Filing'],['done','Logged']].map(function(x){return'<button type="button" data-c="setst" data-v="'+x[0]+'" aria-pressed="'+(st===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'+
   (VIEW.cneed?'<div class="calert a-warn"><b>'+esc(VIEW.cneed)+'</b></div>':'')+
   '<label class="fld"><span>Finding</span><textarea rows="3" id="if-text" data-cf="text">'+esc(f.text||'')+'</textarea></label>'+
@@ -90,7 +90,7 @@ setInterval(function(){var t=cur(),h=$('#ctimer');if(t&&h)morph(h,cTimer(t))},10
 function cAdv(t,f){VIEW.cneed='';if(f.status==='draft'){f.status='progress';f.startAt=elapsed(t);f.u=Date.now();saveTask(t);render();return}
   if(f.status==='progress'){if(bk(t)==='eevee'&&!fPrio(f)){VIEW.sel=f.id;VIEW.cneed='Set a priority to log it (Eevee needs 3 P0/P1).';render();return}sToggle(t,f);return}
   sToggle(t,f)}
-function cOrder(t){return(t.findings||[]).filter(function(f){return(!VIEW.cf||VIEW.cf==='all'||(VIEW.cf==='done'?f.status==='done':f.status!=='done'))}).slice().sort(function(a,b){return(a.at||0)-(b.at||0)})}
+function cOrder(t){return(t.findings||[]).filter(function(f){return(!VIEW.cf||VIEW.cf==='all'||(VIEW.cf==='done'?f.status==='done':f.status!=='done'))}).slice().sort(oldFirst)}
 document.addEventListener('click',function(ev){
   var a=ev.target.closest('[data-a]');if(a){if(VIEW.csw)VIEW.csw=false;if(VIEW.cnav)VIEW.cnav=false;if(a.dataset.a==='open'||a.dataset.a==='new')VIEW.sel=null;return}
   var b=ev.target.closest('[data-c]');if(!b){if(VIEW.csw){VIEW.csw=false;render()}return}
