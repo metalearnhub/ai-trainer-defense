@@ -1084,15 +1084,17 @@ function signOutLocal(msg){SESSION=null;try{localStorage.removeItem(P+'session')
 function mergeTask(a,b){
   if(!a)return b;if(!b)return a;
   var newer=(b.updatedAt||0)>(a.updatedAt||0)?b:a,older=newer===a?b:a,m=JSON.parse(JSON.stringify(newer)),tomb={},fs={};
-  (a.delF||[]).concat(b.delF||[]).forEach(function(id){tomb[id]=1});m.delF=Object.keys(tomb);
+  (a.delF||[]).concat(b.delF||[]).forEach(function(id){tomb[id]=1});m.delF=Object.keys(tomb).sort();
   [older,newer].forEach(function(t){(t.findings||[]).forEach(function(f){var c=fs[f.id];if(!c||(f.u||0)>=(c.u||0))fs[f.id]=f})});
-  m.findings=Object.keys(fs).filter(function(id){return!tomb[id]}).map(function(id){return JSON.parse(JSON.stringify(fs[id]))}).sort(function(x,y){return(x.createdAt||0)-(y.createdAt||0)});
+  m.findings=Object.keys(fs).filter(function(id){return!tomb[id]}).map(function(id){return JSON.parse(JSON.stringify(fs[id]))}).sort(function(x,y){return(x.createdAt||0)-(y.createdAt||0)||(x.id<y.id?-1:x.id>y.id?1:0)});
   var nA=a.notesU||0,nB=b.notesU||0;m.notes=nB>nA?b.notes:a.notes;m.notesU=Math.max(nA,nB);
   var cA=a.clockU||0,cB=b.clockU||0;m.clock=JSON.parse(JSON.stringify(cB>cA?b.clock:a.clock));m.clockU=Math.max(cA,cB);
   m.fired=Object.assign({},a.fired||{},b.fired||{});m.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0);
   return m;
 }
-function same(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+/* The database returns object keys in its own order, so compare content, not key order. Without this every task looks changed and re-syncs forever. */
+function canon(v){if(Array.isArray(v))return v.map(canon);if(v&&typeof v==='object'){var o={};Object.keys(v).sort().forEach(function(k){if(v[k]!==undefined)o['_'+k]=canon(v[k])});return o}return v}
+function same(a,b){return JSON.stringify(canon(a))===JSON.stringify(canon(b))}
 function storeLocal(t){TASKS[t.id]=t;if(IDX.ids.indexOf(t.id)<0)IDX.ids.push(t.id);lsSet('t.'+t.id,t)}
 function dropLocal(id){if(!TASKS[id])return;delete TASKS[id];IDX.ids=IDX.ids.filter(function(x){return x!==id});try{localStorage.removeItem(P+'t.'+id)}catch(e){}if(IDX.cur===id){IDX.cur=null;VIEW.mode='empty'}}
 function applyRows(rows){var changed=false;(rows||[]).forEach(function(row){
@@ -1104,7 +1106,7 @@ function applyRows(rows){var changed=false;(rows||[]).forEach(function(row){
 function pull(full){
   if(!sessOk()||busy)return Promise.resolve();busy=true;
   return api({action:'list',since:full?'':SYNC.since}).then(function(d){
-    var changed=applyRows(d.rows);if(full)allTasks().forEach(function(t){pushQ[t.id]=1});
+    var changed=applyRows(d.rows);if(full){var got={};(d.rows||[]).forEach(function(x){got[x.id]=1});allTasks().forEach(function(t){if(!got[t.id])pushQ[t.id]=1})}
     busy=false;if(changed)softRender();return pushNow();
   }).catch(function(e){busy=false;fail(e)});
 }
