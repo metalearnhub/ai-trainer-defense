@@ -1364,7 +1364,7 @@ function ssoBoot(){var m=/[#&]sso=([0-9a-f]{64})/.exec(location.hash);if(!m)retu
   fetch(SSO_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'redeem',app:'tasker',pass:m[1]})}).then(function(r){return r.json().catch(function(){return{}}).then(function(d){return{ok:r.ok,d:d}})}).then(function(x){VIEWAUTH.busy=false;if(!x.ok||!x.d.token)throw new Error(x.d.error||'Sign-in failed. Enter your PIN.');SESSION={token:x.d.token,expires_at:x.d.expires_at,email:x.d.email};lsSet('session',SESSION);VIEW.mode=cur()?'task':'empty';render();toast('Signed in','Opened from your CRM.','ok');pull(true)}).catch(function(e){VIEWAUTH.busy=false;VIEWAUTH.err=e.message;render()});
 }
 (function(){if(!IDX.settings.realScan1){var r=realScan();IDX.settings.realScan1=1;saveIdx();if(r.found)setTimeout(function(){toast('Real-app scan','Tagged '+r.found+' finding'+(r.found===1?'':'s')+' in '+r.tasks+' task'+(r.tasks===1?'':'s')+' that compare with the real app, oldest first. Open All tasks & findings → Findings → Evidence needed.','warn')},800)}})();
-ssoBoot();render();initCloud();checkGates();
+
 var boot=document.getElementById('bootMsg');if(boot)boot.remove();
 /* draft box: grows with what you type; Enter adds, Shift+Enter breaks the line */
 document.addEventListener('input',function(ev){if(ev.target.id==='addIn')grow(ev.target)});
@@ -1372,8 +1372,7 @@ document.addEventListener('keydown',function(ev){var el=ev.target;if(el.id!=='ad
 window.addEventListener('resize',function(){$$('.f textarea,.sr textarea').forEach(grow);var a=$('#addIn');if(a)grow(a)});
 
 /* ===== App insights + existing-findings checker (shared by classic + Control Center) ===== */
-var XSTOP={runtime:1,quality:1,review:1,check:1,clone:1,task:1,app:1,the:1};
-function appKeyN(a){return String(a||'').toLowerCase().replace(/[·|].*$/,'').replace(/[-_.\/]+/g,' ').split(/\s+/).filter(function(w){return w&&!XSTOP[w]&&!/^\d+$/.test(w)}).join(' ').trim()}
+function appKeyN(a){var X={runtime:1,quality:1,review:1,check:1,clone:1,task:1,app:1,the:1};return String(a||'').toLowerCase().replace(/[·|].*$/,'').replace(/[-_.\/]+/g,' ').split(/\s+/).filter(function(w){return w&&!X[w]&&!/^\d+$/.test(w)}).join(' ').trim()}
 function outBucket(t){var s=t.status;if(s==='submitted'||s==='form')return'full';if(s==='lfs')return'lfs';if(s==='outdated')return'research';if(s==='unclaimed'||s==='released')return'released';return'open'}
 var BUCK={full:['Submitted full','ok'],lfs:['LFS','warn'],research:['Research submitted','info'],released:['Released','crit'],open:['Open','muted']};
 function appStats(opt){opt=opt||{};var now=Date.now(),per=opt.per==='7'?7:opt.per==='30'?30:0,map={};
@@ -1433,6 +1432,12 @@ document.addEventListener('click',function(ev){var b=ev.target.closest('[data-a]
 document.addEventListener('change',function(ev){if(ev.target.dataset&&ev.target.dataset.a==='appsS'){VIEW.af.sort=ev.target.value;render()}},true);
 document.addEventListener('input',function(ev){if(ev.target.id==='aq'){VIEW.af.q=ev.target.value;render();var n=$('#aq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}},true);
 
+/* ---- boot (last, so every helper above is defined) ---- */
+function bootFail(e){try{console.error(e)}catch(x){}var r=document.getElementById('root')||document.body;r.innerHTML='<div style="max-width:560px;margin:40px auto;padding:20px;font:15px/1.5 system-ui,sans-serif"><h2 style="margin:0 0 8px">The Tasker hit an error while opening</h2><p>Your tasks are safe in this browser and in the cloud.</p><pre style="white-space:pre-wrap;background:rgba(127,127,127,.15);padding:10px;border-radius:8px;font-size:12px">'+String(e&&e.message||e).replace(/</g,'&lt;')+'</pre><p><button onclick="location.reload()" style="padding:10px 14px;margin-right:8px">Reload</button><button id="bootBk" style="padding:10px 14px">Download a backup</button></p><p style="opacity:.7;font-size:13px">Send this message to Claude so it can be fixed.</p></div>';var bk=document.getElementById('bootBk');if(bk)bk.onclick=function(){var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf('cst.v1.')===0)o[k]=localStorage.getItem(k)}var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='tasker-backup.json';a.click()}}
+try{ssoBoot()}catch(e){console.error(e)}
+try{render()}catch(e){bootFail(e)}
+try{initCloud()}catch(e){console.error(e)}
+try{checkGates()}catch(e){console.error(e)}
 
 /* ===== Tasker Control Center (v2): v1 data + rules, desktop-grade interface. Built into cc.js by build.py ===== */
 document.body.classList.add('cc');
